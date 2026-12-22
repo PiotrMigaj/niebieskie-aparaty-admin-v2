@@ -213,6 +213,12 @@ function formatDate(value: string | Date) {
         </div>
       </div>
 
+      <GalleryToken
+        v-if="gallery"
+        :username="username"
+        :event-id="eventId"
+      />
+
       <DeleteSelection
         v-if="selection"
         v-model:open="deleteSelectionOpen"

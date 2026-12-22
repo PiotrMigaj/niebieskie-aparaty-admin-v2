@@ -28,3 +28,23 @@ export const GalleryFinalizeUploadSchema = z.object({
 })
 
 export type GalleryFinalizeUploadInput = z.infer<typeof GalleryFinalizeUploadSchema>
+
+export const GalleryTokenCreateSchema = z.object({
+  validDays: z
+    .number({ message: 'validDays must be a number' })
+    .int({ message: 'validDays must be a whole number' })
+    .min(1, { message: 'validDays must be at least 1' })
+    .max(3650, { message: 'validDays must be at most 3650' }),
+})
+
+export type GalleryTokenCreateInput = z.infer<typeof GalleryTokenCreateSchema>
+
+export const GalleryTokenExtendSchema = z.object({
+  days: z
+    .number({ message: 'days must be a number' })
+    .int({ message: 'days must be a whole number' })
+    .min(1, { message: 'days must be at least 1' })
+    .max(3650, { message: 'days must be at most 3650' }),
+})
+
+export type GalleryTokenExtendInput = z.infer<typeof GalleryTokenExtendSchema>

@@ -31,3 +31,23 @@ export interface GalleryItem {
   failureReason: string | null
   processedAt: string
 }
+
+export type GalleryTokenStatus = 'active' | 'expired' | 'revoked'
+
+export interface GalleryToken {
+  tokenId: string
+  eventId: string
+  username: string
+  /** `YYYY-MM-DD` — start of the validity window. */
+  tokenCreatedAt: string
+  tokenValidDays: number
+  /** `YYYY-MM-DD` — last valid day, inclusive. */
+  validUntil: string
+  status: GalleryTokenStatus
+  revokedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+/** GET response: the token plus the client link built server-side. */
+export type GalleryTokenWithUrl = GalleryToken & { url: string }

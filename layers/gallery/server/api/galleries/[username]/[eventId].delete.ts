@@ -1,5 +1,6 @@
 import { galleryRepository } from '../../../repository/galleryRepository'
 import { galleryItemRepository } from '../../../repository/galleryItemRepository'
+import { galleryTokenRepository } from '../../../repository/galleryTokenRepository'
 
 async function wipePrefix(bucket: string, prefix: string): Promise<void> {
   let continuationToken: string | undefined
@@ -40,6 +41,10 @@ export default defineEventHandler(async (event) => {
   await wipePrefix(galleryUploadBucketName, `${username}/${eventId}/compressed/`)
 
   await galleryItemRepository.deleteByEventId(username, eventId)
+
+  // The client link must not outlive its gallery.
+  const token = await galleryTokenRepository.findByEventId(eventId)
+  if (token && token.username === username) await galleryTokenRepository.delete(token)
 
   try {
     await getDynamoDb().send(

@@ -298,9 +298,13 @@ GSI2PK = EVENT#0c8fe3d3-67c2-4611-ad52-10fa577bcaf4
   "eventId":     { "S": "0c8fe3d3-67c2-4611-ad52-10fa577bcaf4" },
   "username":    { "S": "zuza_wojtek" },
   "tokenCreatedAt":  { "S": "2026-05-19" },
-  "tokenValidDays":  { "S": "30" }
+  "tokenValidDays":  { "N": "30" },
+  "revokedAt":       { "NULL": true },
+  "createdAt":       { "S": "2026-05-19T09:12:44.120Z" },
+  "updatedAt":       { "S": "2026-05-19T09:12:44.120Z" }
 }
 ```
+> **Implemented** (admin-v2 `layers/gallery`, read by gallery-v3). `tokenValidDays` is a number. `revokedAt` is `null` or an ISO timestamp; status (`active` / `expired` / `revoked`) is computed, never stored. Valid through `tokenCreatedAt + tokenValidDays`, inclusive. One token per event; created in a transaction that also checks the `GALLERY#<eventId>` header exists. Extend adds days (or restarts from today when expired); revoke/restore toggle `revokedAt`; delete removes the item; deleting the gallery deletes the token.
 
 ### Gallery *(header, 1:1 per event)*
 ```json

@@ -21,6 +21,11 @@ pnpm nuxi prepare # Regenerate .nuxt/ types — run after changing nuxt.config.t
 pnpm nuxi typecheck # TypeScript check
 ```
 
+## Tooling gotchas
+
+- **Use Node 22 and pnpm.** The machine default is Node 18, which breaks `pnpm nuxi`/`eslint` (`styleText` import error). Run `export PATH=~/.nvm/versions/node/v22.23.5/bin:$PATH`, or `nvm use 22`. Run `pnpm install` under Node 22 too: under 18 it skips native optional deps (`oxc-parser` binding missing). `npm install` fails on the pnpm layout with `Cannot read properties of null (reading 'matches')`.
+- `pnpm nuxi typecheck` has a baseline of ~14 errors of the form `'(event: MouseEvent) => boolean' is not assignable` from `@click="open = false"` across existing components. Filter the output to the files you touched; for new code use a function (`@click="closeModal"`).
+
 ## pnpm 10 ignored build scripts
 
 pnpm 10 blocks postinstalls for `electron`, `esbuild`, and similar by default — install prints `Ignored build scripts: ...` and the binary is missing at runtime (e.g. `Error: Electron uninstall` from `electron-vite dev`). `pnpm rebuild` and the `pnpm.onlyBuiltDependencies` field in `package.json` are no-ops on this version. Fixes: run `pnpm approve-builds` once (interactive, persists in `~/.config/pnpm/rc`), or invoke the package's own installer directly, e.g. `node node_modules/electron/install.js`. Same applies to any new native dep added under `selection-move-desktop/` or `gallery-serverless/`.
@@ -210,8 +215,11 @@ DynamoDB single-table design. Table name: `niebieskie-aparaty-prod`.
 - PK pattern: `USER#<username>` for all user-owned entities; `TOKEN#<tokenId>` for public client gallery access
 - Entities: User, Event, Gallery, GalleryItem, Selection, SelectionItem, File, TenantGallery
 - GSI1: **overloaded entity-listing index** — one partition per entity type (`ENTITY#USER` for users, `ENTITY#SELECTION` for selections with `GSI1SK = USER#<u>#EVENT#<e>`). When a new global "list all X" access pattern is needed (Gallery/File/Event), add `GSI1PK = ENTITY#<TYPE>` to that entity's writes — do NOT create a new GSI. The listings never collide because each lives in its own GSI partition. Reference: `dynamodb-desing/single-table-design.md` GSI1 section.
-- GSI2: look up TenantGallery by eventId (`EVENT#<eventId>`)
+- GSI2: look up TenantGallery by eventId (`EVENT#<eventId>`). Used by `layers/gallery/server/repository/galleryTokenRepository.ts`.
+- **Gallery access token** (TenantGallery, `PK = TOKEN#<tokenId>`): one per event, managed from the event page (`GalleryToken.vue`) via `/api/galleries/<u>/<e>/token` (GET, POST, DELETE) plus `/extend`, `/revoke`, `/restore`. Status is computed from `revokedAt` + `tokenCreatedAt + tokenValidDays`; extending an expired token restarts from today. The client link is built from `runtimeConfig.galleryPublicUrl` (`NUXT_GALLERY_PUBLIC_URL`). Dates use Europe/Warsaw (`galleryTokenToday`) to match gallery-v3. Deleting a gallery deletes its token.
 - GSI `IndexName` strings match the field prefix exactly: `'GSI1'`, `'GSI2'`.
 - A separate Electron desktop app (`selection-move-desktop/` in this repo, but NOT part of the Nuxt build) reads DynamoDB directly across tenants — it motivates the global listing patterns on GSI1. This Nuxt app itself never lists entities globally; all its queries start from a known `username`.
 - **Selection.selectedImages** (`List<String>`, full filenames like `IMG_0001.jpg`) is the denormalised manifest of which photos the client picked. It is the source of truth for downstream tools (the `selection-move-desktop` helper) — they read it in a single GetItem instead of paginating `SELECTION_ITEM#` rows. `SelectionItem` records still exist for per-photo UI state (toggle, presigned URL, dimensions); keep them in sync when implementing the client-pick endpoint.
+- **Design vs. code:** admin-v2 never writes `Selection.selectedImages`. Signed CloudFront URLs *are* stored on items, despite the design doc. Verify against the repositories before relying on `dynamodb-desing/`.
+- Gallery originals must have unique names without the extension: `a.jpg` and `a.png` share one `GalleryItem`, so `isUploaded` would never flip.
 - **DynamoDB `ConditionExpression` does NOT support arithmetic (`+`, `-`).** Comparisons take only paths or values, no expressions. To compare derived quantities (e.g. `success + failed === total`), do the arithmetic in JS using `ReturnValues: 'ALL_NEW'` from the prior atomic `UpdateCommand`, then issue a follow-up conditional UpdateItem that only guards a flag (`attribute_not_exists(x) OR x = :false`). Pattern: `gallery-serverless/src/shared/completion.ts` and `layers/gallery/server/utils/tryEnqueueFinalizeGallery.ts`.

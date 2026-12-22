@@ -1,6 +1,6 @@
 services:
   app:
-    image: migi987/niebieskie-aparaty-admin-v2:latest
+    image: migi987/niebieskie-aparaty-admin-v2:2.0
     build:
       context: .
       dockerfile: Dockerfile

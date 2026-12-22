@@ -3,6 +3,6 @@ export default defineNuxtConfig({
     galleryUploadBucketName: '',
     galleryFinalizeQueueUrl: '',
     // Public gallery origin used to build client token links (env NUXT_GALLERY_PUBLIC_URL).
-    galleryPublicUrl: 'https://gallery.niebieskie-aparaty.pl',
+    galleryPublicUrl: 'https://gallery2.niebieskie-aparaty.pl',
   },
 })
